@@ -504,14 +504,13 @@ router.get('/daily-collections-print', authorize.any('sales.view_all', 'reports.
         receipt_date: { [Op.between]: [`${targetDate} 00:00:00`, `${targetDate} 23:59:59`] },
         status: { [Op.ne]: 'CANCELLED' },
       };
-      if (repId) {
-        // Show receipts created_by this person, OR for customers on this sheet
-        const orClauses = [{ created_by: repId }];
-        if (customerIds.length > 0) orClauses.push({ customer_id: { [Op.in]: customerIds } });
-        receiptWhere[Op.or] = orClauses;
-      } else if (customerIds.length > 0) {
-        receiptWhere.customer_id = { [Op.in]: customerIds };
-      }
+      // Include receipts created by either the sales rep OR driver (whichever collected)
+      const sheetPersonIds = [...new Set([sheet.sales_rep_id, sheet.driver_id].filter(Boolean))];
+      const orClauses = sheetPersonIds.length > 0
+        ? [{ created_by: { [Op.in]: sheetPersonIds } }]
+        : [];
+      if (customerIds.length > 0) orClauses.push({ customer_id: { [Op.in]: customerIds } });
+      if (orClauses.length > 0) receiptWhere[Op.or] = orClauses;
       const receipts = await Receipt.findAll({
         where: receiptWhere,
         include: [{ model: Customer, attributes: ['id', 'name'] }],
@@ -544,14 +543,15 @@ router.get('/daily-collections-print', authorize.any('sales.view_all', 'reports.
       }
       const creditReceipts = receipts.filter(r => !receiptIdsAllocatedToTodayInvoices.has(r.id));
 
-      // Credit bill: previously outstanding invoices for customers who paid today (excluding today's invoice receipts)
-      const receiptCustomerIds = [...new Set(creditReceipts.map(r => r.customer_id))];
+      // Credit bill: old outstanding invoices for all sheet customers + credit receipt customers
+      const creditReceiptCustomerIds = [...new Set(creditReceipts.map(r => r.customer_id))];
+      const allCreditQueryCustomerIds = [...new Set([...customerIds, ...creditReceiptCustomerIds])];
       let creditBill = [];
       let creditInvoiceCustomerIds = [];
-      if (receiptCustomerIds.length > 0) {
+      if (allCreditQueryCustomerIds.length > 0) {
         const creditInvoices = await Invoice.findAll({
           where: {
-            customer_id: { [Op.in]: receiptCustomerIds },
+            customer_id: { [Op.in]: allCreditQueryCustomerIds },
             status: { [Op.in]: ['POSTED', 'PARTIAL', 'DELIVERED', 'OVERDUE'] },
             [Op.or]: [
               { loading_sheet_id: null },
@@ -563,21 +563,26 @@ router.get('/daily-collections-print', authorize.any('sales.view_all', 'reports.
         });
         creditInvoiceCustomerIds = [...new Set(creditInvoices.map(inv => inv.customer_id))];
         creditBill = creditInvoices.map(inv => {
-          const collected = creditReceipts
+          // collected for display: all receipts from this customer today (any invoice)
+          const collectedAll = receipts
             .filter(r => r.customer_id === inv.customer_id)
             .reduce((s, r) => s + parseFloat(r.amount || 0), 0);
+          // collected for credit_collected metric: only receipts NOT allocated to today's invoices
+          const collectedCredit = creditReceipts
+            .filter(r => r.customer_id === inv.customer_id)
+            .reduce((s, r) => s + parseFloat(r.amount || 0), 0);
+          const invoiceTotal = parseFloat(inv.total_amount || 0);
           return {
             customer_name:  inv.Customer?.name,
             invoice_number: inv.invoice_number,
-            invoice_total:  parseFloat(inv.total_amount || 0),
-            collected,
-            balance:        Math.max(0, parseFloat(inv.balance_due || 0) - collected),
+            invoice_total:  invoiceTotal,
+            collected:      collectedAll,
+            _creditCollected: collectedCredit,
+            balance:        Math.max(0, invoiceTotal - collectedAll),
           };
         });
       }
-      const creditCollected   = creditReceipts
-        .filter(r => creditInvoiceCustomerIds.includes(r.customer_id))
-        .reduce((s, r) => s + parseFloat(r.amount || 0), 0);
+      const creditCollected   = creditBill.reduce((s, c) => s + (c._creditCollected || 0), 0);
       const creditOutstanding = creditBill.reduce((s, c) => s + c.balance, 0);
 
       const inventory = (sheet.Lines || []).map(l => ({
