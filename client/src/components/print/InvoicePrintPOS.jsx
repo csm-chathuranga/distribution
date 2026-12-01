@@ -104,6 +104,14 @@ export default function InvoicePrintPOS({ invoice, company }) {
         <span style={{ fontSize: '14px', fontWeight: '700' }}>Date:</span>
         <span style={{ fontSize: '14px', fontWeight: '700' }}>{fmtDate(invoice.invoice_date)}</span>
       </div>
+      {invoice.Order?.created_at && (
+        <div style={row}>
+          <span style={{ fontSize: '14px', fontWeight: '700' }}>Time:</span>
+          <span style={{ fontSize: '14px', fontWeight: '700' }}>
+            {new Date(invoice.Order.created_at).toLocaleTimeString('en-LK', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Colombo' })}
+          </span>
+        </div>
+      )}
       {invoice.due_date && (
         <div style={row}>
           <span style={{ fontSize: '14px', fontWeight: '700' }}>Due:</span>

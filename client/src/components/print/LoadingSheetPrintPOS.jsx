@@ -36,6 +36,11 @@ export default function LoadingSheetPrintPOS({ sheet, company }) {
       <div style={{ textAlign: 'center', fontSize: '18px', ...bold, letterSpacing: '1px' }}>LOADING SHEET</div>
       <div style={{ textAlign: 'center', fontSize: '16px', ...bold }}>{sheet.sheet_number}</div>
       <div style={{ textAlign: 'center', fontSize: '15px', color: '#555' }}>{fmtDate(sheet.sheet_date)}</div>
+      {sheet.created_at && (
+        <div style={{ textAlign: 'center', fontSize: '15px', color: '#555' }}>
+          {new Date(sheet.created_at).toLocaleTimeString('en-LK', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Colombo' })}
+        </div>
+      )}
       <Divider />
 
       {/* Trip details */}

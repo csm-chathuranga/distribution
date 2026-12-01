@@ -31,7 +31,10 @@ export function useQZTray() {
     const ok = await ensureConnected();
     console.log('[QZ] ensureConnected result:', ok);
     if (!ok) {
-      toast('QZ Tray not available — opening browser print', { icon: '🖨️' });
+      const msg = error?.toLowerCase().includes('pwa') || error?.toLowerCase().includes('blocked')
+        ? '⚠️ Browser pop-up blocked in PWA mode — using browser print instead'
+        : '🖨️ QZ Tray not available — opening browser print';
+      toast(msg);
       return false;
     }
     try {
@@ -50,7 +53,7 @@ export function useQZTray() {
       toast('Print error: ' + msg + ' — opening browser print', { icon: '⚠️' });
       return false;
     }
-  }, [ensureConnected]);
+  }, [ensureConnected, error]);
 
   const listPrinters = useCallback(async () => {
     const ok = await ensureConnected();

@@ -529,9 +529,25 @@ router.get('/daily-collections-print', authorize.any('sales.view_all', 'reports.
       const bankTotal   = receipts.filter(r => r.payment_method === 'BANK_TRANSFER').reduce((s, r) => s + parseFloat(r.amount || 0), 0);
       const outstanding = validInvoices.reduce((s, i) => s + parseFloat(i.balance_due || 0), 0);
 
-      // Credit bill: previously outstanding invoices for customers who paid today
-      const receiptCustomerIds = [...new Set(receipts.map(r => r.customer_id))];
+      // Find receipts allocated to today's loading sheet invoices — exclude from credit calculations
+      const todayInvoiceIds = new Set(validInvoices.map(i => i.id));
+      const receiptIdsAllocatedToTodayInvoices = new Set();
+      if (receiptIds.length > 0 && todayInvoiceIds.size > 0) {
+        const { ReceiptAllocation } = req.db;
+        const todayAllocations = await ReceiptAllocation.findAll({
+          where: {
+            receipt_id: { [Op.in]: receiptIds },
+            invoice_id: { [Op.in]: [...todayInvoiceIds] },
+          },
+        });
+        todayAllocations.forEach(a => receiptIdsAllocatedToTodayInvoices.add(a.receipt_id));
+      }
+      const creditReceipts = receipts.filter(r => !receiptIdsAllocatedToTodayInvoices.has(r.id));
+
+      // Credit bill: previously outstanding invoices for customers who paid today (excluding today's invoice receipts)
+      const receiptCustomerIds = [...new Set(creditReceipts.map(r => r.customer_id))];
       let creditBill = [];
+      let creditInvoiceCustomerIds = [];
       if (receiptCustomerIds.length > 0) {
         const creditInvoices = await Invoice.findAll({
           where: {
@@ -545,8 +561,9 @@ router.get('/daily-collections-print', authorize.any('sales.view_all', 'reports.
           include: [{ model: Customer, attributes: ['id', 'name'] }],
           order: [['invoice_date', 'ASC']],
         });
+        creditInvoiceCustomerIds = [...new Set(creditInvoices.map(inv => inv.customer_id))];
         creditBill = creditInvoices.map(inv => {
-          const collected = receipts
+          const collected = creditReceipts
             .filter(r => r.customer_id === inv.customer_id)
             .reduce((s, r) => s + parseFloat(r.amount || 0), 0);
           return {
@@ -554,12 +571,12 @@ router.get('/daily-collections-print', authorize.any('sales.view_all', 'reports.
             invoice_number: inv.invoice_number,
             invoice_total:  parseFloat(inv.total_amount || 0),
             collected,
-            balance:        parseFloat(inv.balance_due || 0),
+            balance:        Math.max(0, parseFloat(inv.balance_due || 0) - collected),
           };
         });
       }
-      const creditCollected   = receipts
-        .filter(r => receiptCustomerIds.includes(r.customer_id))
+      const creditCollected   = creditReceipts
+        .filter(r => creditInvoiceCustomerIds.includes(r.customer_id))
         .reduce((s, r) => s + parseFloat(r.amount || 0), 0);
       const creditOutstanding = creditBill.reduce((s, c) => s + c.balance, 0);
 

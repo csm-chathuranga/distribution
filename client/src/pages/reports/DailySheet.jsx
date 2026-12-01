@@ -37,7 +37,7 @@ const fmt = v => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits:
 function SheetPrint({ sheet, date, company, type }) {
   const isDriver = type === 'driver';
 
-  const afterCredit   = sheet.day_sale + sheet.total_collected - sheet.outstanding;
+  const afterCredit   = sheet.day_sale + sheet.credit_collected - sheet.outstanding;
   const afterCheque   = afterCredit - sheet.cheque_total;
   const afterPCash    = afterCheque; // P/Cash not tracked — placeholder
   const afterBank     = afterPCash - sheet.bank_total;
@@ -90,8 +90,8 @@ function SheetPrint({ sheet, date, company, type }) {
             <tbody>
               {[
                 ['Day Sale',              fmt(sheet.day_sale),                                    true,  false, false],
-                ['Credit Collection (+)', fmt(sheet.total_collected),                             false, false, false],
-                ['Total',                 fmt(sheet.day_sale + sheet.total_collected),            true,  true,  false],
+                ['Credit Collection (+)', fmt(sheet.credit_collected),                             false, false, false],
+                ['Total',                 fmt(sheet.day_sale + sheet.credit_collected),            true,  true,  false],
                 ['Credit ( − )',          fmt(sheet.outstanding),                                 false, false, true ],
                 ['Total',                 fmt(afterCredit),                                       true,  true,  false],
                 ['Cheque ( − )',          sheet.cheque_total > 0 ? fmt(sheet.cheque_total) : '—', false, false, true ],

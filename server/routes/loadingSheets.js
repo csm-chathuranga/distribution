@@ -17,7 +17,7 @@ function getInclude(db) {
         { model: Customer, attributes: ['id', 'name', 'address'] },
         { model: InvoiceLine, as: 'Lines', attributes: ['id', 'product_id', 'quantity', 'free_quantity', 'unit_price', 'line_total'],
           include: [{ model: Product, attributes: ['id', 'name', 'sku'] }] },
-        { model: SalesOrder, as: 'Order', attributes: ['id', 'latitude', 'longitude'],
+        { model: SalesOrder, as: 'Order', attributes: ['id', 'latitude', 'longitude', 'created_at'],
           include: [{ model: OrderReturn, as: 'Returns', include: [{ model: Product, attributes: ['id', 'name', 'sku'] }] }] },
       ],
     },

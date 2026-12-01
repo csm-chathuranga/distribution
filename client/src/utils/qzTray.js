@@ -33,6 +33,13 @@ export async function connect() {
       _connected = true;
       return;
     }
+    // In PWA mode, browsers may block the connection
+    if (e?.message?.toLowerCase().includes('failed') ||
+        e?.message?.toLowerCase().includes('blocked') ||
+        e?.message?.toLowerCase().includes('denied')) {
+      // This might be a pop-up blocking issue in PWA mode
+      throw new Error('QZ Tray connection blocked (PWA pop-up restriction) — using browser print instead');
+    }
     throw e;
   }
   _connected = true;

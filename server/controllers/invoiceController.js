@@ -8,7 +8,7 @@ function getInclude(db) {
     { model: InvoiceLine, as: 'Lines', include: [{ model: Product, attributes: ['id', 'name', 'sku'] }] },
     { model: LoadingSheet, as: 'VanSheet', attributes: ['id', 'sheet_number'] },
     { model: User, as: 'SalesRep', attributes: ['id', 'name'] },
-    { model: SalesOrder, as: 'Order', attributes: ['id', 'order_number'],
+    { model: SalesOrder, as: 'Order', attributes: ['id', 'order_number', 'created_at'],
       include: [{ model: OrderReturn, as: 'Returns',
         include: [{ model: Product, attributes: ['id', 'name', 'sku'] }] }] },
   ];
