@@ -563,12 +563,8 @@ router.get('/daily-collections-print', authorize.any('sales.view_all', 'reports.
         });
         creditInvoiceCustomerIds = [...new Set(creditInvoices.map(inv => inv.customer_id))];
         creditBill = creditInvoices.map(inv => {
-          // collected for display: all receipts from this customer today (any invoice)
+          // all receipts from this customer today (for display and credit_collected)
           const collectedAll = receipts
-            .filter(r => r.customer_id === inv.customer_id)
-            .reduce((s, r) => s + parseFloat(r.amount || 0), 0);
-          // collected for credit_collected metric: only receipts NOT allocated to today's invoices
-          const collectedCredit = creditReceipts
             .filter(r => r.customer_id === inv.customer_id)
             .reduce((s, r) => s + parseFloat(r.amount || 0), 0);
           const invoiceTotal = parseFloat(inv.total_amount || 0);
@@ -577,7 +573,7 @@ router.get('/daily-collections-print', authorize.any('sales.view_all', 'reports.
             invoice_number: inv.invoice_number,
             invoice_total:  invoiceTotal,
             collected:      collectedAll,
-            _creditCollected: collectedCredit,
+            _creditCollected: collectedAll,
             balance:        Math.max(0, invoiceTotal - collectedAll),
           };
         });

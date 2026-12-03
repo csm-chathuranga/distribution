@@ -100,8 +100,6 @@ function SheetPrint({ sheet, date, company, type }) {
                 ['Total',                 fmt(afterPCash),                                        true,  true,  false],
                 ['Bank Deposit ( − )',    sheet.bank_total > 0   ? fmt(sheet.bank_total)   : '—', false, false, true ],
                 ['Total',                 fmt(afterBank),                                         true,  true,  false],
-                ['Cash',                  fmt(sheet.cash_total),                                  true,  false, false],
-                ['Excess / Short',        fmt(excessShort),                                       true,  true,  false],
               ].map(([lbl, val, bold, bTop, indent], i) => (
                 <tr key={i} style={bTop ? { borderTop: B } : {}}>
                   <td style={{ ...td, paddingLeft: indent ? 14 : 5, fontWeight: bold ? '700' : '400', width: '58%' }}>{lbl}</td>
@@ -269,10 +267,18 @@ function SheetPrint({ sheet, date, company, type }) {
               ))}
               <tr style={{ borderTop: B }}>
                 <td colSpan={2} style={{ ...td, fontWeight: '700' }}>Total Cash</td>
-                <td style={{ ...tdR, fontWeight: '700' }}>{fmt(sheet.cash_total)}</td>
+                <td style={{ ...tdR, fontWeight: '700' }}>{fmt(afterBank)}</td>
+              </tr>
+              <tr style={{ borderTop: B }}>
+                <td colSpan={2} style={{ ...td, fontWeight: '700' }}>Excess / Short</td>
+                <td style={{ ...tdR, fontWeight: '700' }}>&nbsp;</td>
               </tr>
             </tbody>
           </table>
+          {/* Cash Collector signature */}
+          <div style={{ marginTop: '10mm', textAlign: 'center', fontSize: '8px' }}>
+            <div style={{ borderTop: B, paddingTop: '3px', display: 'inline-block', minWidth: '60mm' }}>Cash Collector</div>
+          </div>
         </div>
       </div>
 
@@ -280,11 +286,12 @@ function SheetPrint({ sheet, date, company, type }) {
       <table style={{ width: '100%', marginTop: '10mm', fontSize: '8px', textAlign: 'center' }}>
         <tbody>
           <tr>
-            {[isDriver ? 'Driver Signature' : 'Sales Rep / Prepared By', 'Supervisor / Approved By'].map(lbl => (
-              <td key={lbl} style={{ width: '50%', padding: '0 15mm' }}>
-                <div style={{ borderTop: B, paddingTop: '3px' }}>{lbl}</div>
-              </td>
-            ))}
+            <td style={{ width: '50%', padding: '0 15mm' }}>
+              <div style={{ borderTop: B, paddingTop: '3px' }}>&nbsp;</div>
+            </td>
+            <td style={{ width: '50%', padding: '0 15mm' }}>
+              <div style={{ borderTop: B, paddingTop: '3px' }}>Supervisor / Approved By</div>
+            </td>
           </tr>
         </tbody>
       </table>
