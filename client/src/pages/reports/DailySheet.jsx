@@ -269,6 +269,10 @@ function SheetPrint({ sheet, date, company, type }) {
                 <td colSpan={2} style={{ ...td, fontWeight: '700' }}>Total Cash</td>
                 <td style={{ ...tdR, fontWeight: '700' }}>{fmt(afterBank)}</td>
               </tr>
+              <tr>
+                <td colSpan={2} style={{ ...td, padding: '8px' }}>&nbsp;</td>
+                <td style={{ ...tdR, padding: '8px' }}>&nbsp;</td>
+              </tr>
               <tr style={{ borderTop: B }}>
                 <td colSpan={2} style={{ ...td, fontWeight: '700' }}>Excess / Short</td>
                 <td style={{ ...tdR, fontWeight: '700' }}>&nbsp;</td>
@@ -276,7 +280,7 @@ function SheetPrint({ sheet, date, company, type }) {
             </tbody>
           </table>
           {/* Cash Collector signature */}
-          <div style={{ marginTop: '10mm', textAlign: 'center', fontSize: '8px' }}>
+          <div style={{ marginTop: '20mm', textAlign: 'center', fontSize: '8px' }}>
             <div style={{ borderTop: B, paddingTop: '3px', display: 'inline-block', minWidth: '60mm' }}>Cash Collector</div>
           </div>
         </div>
