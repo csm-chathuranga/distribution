@@ -32,10 +32,9 @@ const fmt = v => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits:
 
 /* ─── Sheet print component ──────────────────────────────────── */
 function SheetPrint({ sheet, date, company }) {
-  const afterCredit = sheet.day_sale + sheet.total_collected - sheet.outstanding;
+  const afterCredit = sheet.day_sale + sheet.credit_collected - sheet.outstanding;
   const afterCheque = afterCredit - sheet.cheque_total;
   const afterBank   = afterCheque - sheet.bank_total;
-  const excessShort = sheet.cash_total - afterBank;
 
   const inventory = [...(sheet.inventory || [])].sort((a, b) => extractMl(a.product_name) - extractMl(b.product_name));
   const sizeGroups = inventory.reduce((acc, p) => {
@@ -78,19 +77,17 @@ function SheetPrint({ sheet, date, company }) {
           <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '5px' }}>
             <tbody>
               {[
-                ['Day Sale',              fmt(sheet.day_sale),              true,  false, false],
-                ['Credit Collection (+)', fmt(sheet.total_collected),       false, false, false],
-                ['Total',                 fmt(sheet.day_sale + sheet.total_collected), true, true, false],
-                ['Credit ( − )',          fmt(sheet.outstanding),           false, false, true ],
-                ['Total',                 fmt(afterCredit),                 true,  true,  false],
-                ['Cheque ( − )',          sheet.cheque_total > 0 ? fmt(sheet.cheque_total) : '—', false, false, true],
-                ['Total',                 fmt(afterCheque),                 true,  true,  false],
-                ['P/Cash ( + )',          '—',                              false, false, true ],
-                ['Total',                 fmt(afterCheque),                 true,  true,  false],
-                ['Bank Deposit ( − )',    sheet.bank_total > 0 ? fmt(sheet.bank_total) : '—', false, false, true],
-                ['Total',                 fmt(afterBank),                   true,  true,  false],
-                ['Cash',                  fmt(sheet.cash_total),            true,  false, false],
-                ['Excess / Short',        fmt(excessShort),                 true,  true,  false],
+                ['Day Sale',              fmt(sheet.day_sale),                                    true,  false, false],
+                ['Credit Collection (+)', fmt(sheet.credit_collected),                             false, false, false],
+                ['Total',                 fmt(sheet.day_sale + sheet.credit_collected),            true,  true,  false],
+                ['Credit ( − )',          fmt(sheet.outstanding),                                 false, false, true ],
+                ['Total',                 fmt(afterCredit),                                       true,  true,  false],
+                ['Cheque ( − )',          sheet.cheque_total > 0 ? fmt(sheet.cheque_total) : '—', false, false, true ],
+                ['Total',                 fmt(afterCheque),                                       true,  true,  false],
+                ['P/Cash ( + )',          '—',                                                    false, false, true ],
+                ['Total',                 fmt(afterCheque),                                       true,  true,  false],
+                ['Bank Deposit ( − )',    sheet.bank_total > 0   ? fmt(sheet.bank_total)   : '—', false, false, true ],
+                ['Total',                 fmt(afterBank),                                         true,  true,  false],
               ].map(([lbl, val, bold, bTop, indent], i) => (
                 <tr key={i} style={bTop ? { borderTop: B } : {}}>
                   <td style={{ ...td, paddingLeft: indent ? 14 : 5, fontWeight: bold ? '700' : '400', width: '58%' }}>{lbl}</td>
@@ -263,10 +260,22 @@ function SheetPrint({ sheet, date, company }) {
               ))}
               <tr style={{ borderTop: B }}>
                 <td colSpan={2} style={{ ...td, fontWeight: '700' }}>Total Cash</td>
-                <td style={{ ...tdR, fontWeight: '700' }}>{fmt(sheet.cash_total)}</td>
+                <td style={{ ...tdR, fontWeight: '700' }}>{fmt(afterBank)}</td>
+              </tr>
+              <tr>
+                <td colSpan={2} style={{ ...td, padding: '8px' }}>&nbsp;</td>
+                <td style={{ ...tdR, padding: '8px' }}>&nbsp;</td>
+              </tr>
+              <tr style={{ borderTop: B }}>
+                <td colSpan={2} style={{ ...td, fontWeight: '700' }}>Excess / Short</td>
+                <td style={{ ...tdR, fontWeight: '700' }}>&nbsp;</td>
               </tr>
             </tbody>
           </table>
+          {/* Cash Collector signature */}
+          <div style={{ marginTop: '20mm', textAlign: 'center', fontSize: '8px' }}>
+            <div style={{ borderTop: B, paddingTop: '3px', display: 'inline-block', minWidth: '60mm' }}>Cash Collector</div>
+          </div>
         </div>
       </div>
 
@@ -274,11 +283,12 @@ function SheetPrint({ sheet, date, company }) {
       <table style={{ width: '100%', marginTop: '10mm', fontSize: '8px', textAlign: 'center', color: BLUE }}>
         <tbody>
           <tr>
-            {['Driver Signature', 'Supervisor / Approved By'].map(lbl => (
-              <td key={lbl} style={{ width: '50%', padding: '0 15mm' }}>
-                <div style={{ borderTop: B, paddingTop: '3px', color: BLUE }}>{lbl}</div>
-              </td>
-            ))}
+            <td style={{ width: '50%', padding: '0 15mm' }}>
+              <div style={{ borderTop: B, paddingTop: '3px' }}>&nbsp;</div>
+            </td>
+            <td style={{ width: '50%', padding: '0 15mm' }}>
+              <div style={{ borderTop: B, paddingTop: '3px' }}>Supervisor / Approved By</div>
+            </td>
           </tr>
         </tbody>
       </table>
